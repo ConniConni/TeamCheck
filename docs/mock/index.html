@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TeamCheck 画面モック</title>
+<meta name="claude:search" content="グループのメンバー管理ツール TeamCheck の画面モック。チェックリスト、未完了者、離脱手続き、メンバー一覧の 4 画面をタブで切り替え、架空のデータで操作を試せる。依頼事項は対象を選んで追加でき、対象外の人には「ー」が自動で入る。">
+<!-- 使い捨てのモック。本番コード（teamcheck/）には流用しない。データはすべて架空。
+     外部のフォントやライブラリは使っていない。 -->
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#10131a,#eceffa);--mute:light-dark(#565d70,#a5adc4);--blue:#1240e0;--link:light-dark(#1240e0,#8fa8ff);--zone:light-dark(#eef2ff,#151b30);--row:light-dark(#d9e3ff,#26335f);--rule:light-dark(#d3d9ea,#2c3552);--late:light-dark(#ffe1dc,#4d1d1b);--latei:light-dark(#a3200f,#ffb3a6);--ask:light-dark(#fff0b8,#453808);--aski:light-dark(#664c00,#ffe07a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;overflow-x:clip}
+header,nav,main{padding-inline:max(4vw,16px)}
+header>*,nav>*,main>*{max-width:1240px;margin-inline:auto}
+.note{background:var(--ask);color:var(--aski);padding:8px max(4vw,16px);font-size:14px;font-weight:700;text-align:center}
+header{background:var(--blue);color:#fff;padding-block:16px}
+header div{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center}header button{background:none;color:#fff;border-color:#fff}header :focus-visible{outline-color:#fff}
+header b{font-size:24px;display:block}
+nav{background:var(--zone);border-bottom:1px solid var(--rule)}
+nav div{display:flex;overflow-x:auto;gap:4px}
+nav a{flex:none;padding:12px 14px;color:var(--ink);text-decoration:none;border-bottom:3px solid transparent}
+nav a[aria-current]{border-color:var(--link);color:var(--link);font-weight:700}
+main{padding-block:24px 64px}
+h1{font-size:28px;line-height:1.25;margin:0 0 4px}h2{font-size:19px;margin:32px 0 8px}
+p{margin:0 0 16px;max-width:46em}small,.mute{color:var(--mute);font-size:14px;font-weight:400}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;align-items:center}
+.scroll{overflow-x:auto;border:1px solid var(--rule);margin-bottom:12px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 12px;border-bottom:1px solid var(--rule);text-align:left;white-space:nowrap}
+tr:last-child>*{border-bottom:0}thead th{background:var(--zone);vertical-align:bottom;font-size:14px}
+.mx thead th:not(:first-child){white-space:normal;min-width:118px;text-align:center}
+.mx tr>:first-child{position:sticky;left:0;background:var(--bg);border-right:1px solid var(--rule)}
+.mx thead tr>:first-child{background:var(--zone)}
+.help{background:var(--zone);padding:10px 14px;margin:0 0 12px;font-size:14px}.help ul{margin:4px 0 0;padding-left:1.3em}
+.pick{margin:-8px 0 12px;max-height:200px;overflow-y:auto;border:1px solid var(--rule);border-radius:4px}.pick button{display:block;width:100%;border:0;border-radius:0;text-align:left}.pick button:hover{background:var(--row)}.pick>small{display:block;padding:10px 16px}
+details{margin:0 0 8px}summary{cursor:pointer;padding:6px 0;width:fit-content}summary b{font-size:19px}
+.cm{min-height:0;border:0;background:none;padding:0 4px;font-size:13px;color:var(--mute);text-align:left;overflow-wrap:anywhere}.who{color:var(--ink);font-size:15px;text-decoration:underline dotted;text-underline-offset:4px}.cm:hover{color:var(--link);text-decoration:underline}
+dialog textarea.short{height:6em;font-size:16px}
+.cfg{margin-top:32px;border-top:1px solid var(--rule);padding-top:12px}
+.fit{width:fit-content;max-width:100%}
+.steps td,.steps th,.set td,.set th{padding:3px 12px}.steps td{height:34px}
+.steps td:nth-child(2){white-space:normal;min-width:11em}.steps :is(td,th):first-child{text-align:center}.steps input{margin:0 6px 0 0}.steps td:first-child input{margin:0}
+.steps input:disabled{opacity:.35}.steps .q,.set .q{font-size:13px;padding:0 6px}
+.set button{min-height:30px;padding:0 10px;font-size:14px}.set select,.set input{min-height:32px;padding:2px 6px;font-size:14px}.set td:first-child{white-space:normal;min-width:12em}
+.own{font-size:13px;font-weight:400;color:var(--mute)}
+.mini{min-height:32px;padding:2px 12px;margin-top:4px;font-size:13px;font-weight:400}
+.mx td{padding:0;text-align:center}
+.cell{width:100%;min-height:44px;border:0;border-radius:0;background:none;color:var(--link);font-size:20px;font-weight:700}
+/* 押し間違いを防ぐため、マウスを乗せた行（キーボードなら選択中の行）に色を付け、押すマスを枠で囲む */
+.mx tbody tr:hover>*,.mx tbody tr:has(:focus-visible)>*{background:var(--row)}
+.cell:hover{box-shadow:inset 0 0 0 2px var(--link)}.cell.late{background:var(--late);color:var(--latei);font-size:13px}
+a{color:var(--link)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:6px 16px;border:1px solid var(--rule);border-radius:4px;background:var(--bg);cursor:pointer}
+button.main{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+button:disabled{opacity:.55;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--link);outline-offset:-3px}
+input:not([type=checkbox]),select,textarea{width:100%;min-height:44px;padding:8px;border:1px solid var(--rule);border-radius:4px;background:var(--bg)}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--blue);vertical-align:middle;margin-right:8px}
+.q{display:inline-block;background:var(--ask);color:var(--aski);border-radius:3px;padding:2px 8px;font-size:14px;font-weight:700}
+button.q{border:1px dashed currentColor}
+.ask{background:var(--ask);color:var(--aski);padding:12px 16px;max-width:none;font-size:15px}
+.req{display:grid;grid-template-columns:minmax(0,15em) 9em minmax(0,1fr);gap:4px 20px;padding:16px 0;border-top:1px solid var(--rule)}
+.req strong{font-size:28px;line-height:1.1}.late-t{color:var(--latei);font-weight:700}
+.off{color:var(--mute)}
+fieldset{border:1px solid var(--rule);border-radius:4px;margin:0 0 12px;padding:8px 12px 0;display:flex;flex-wrap:wrap;gap:0 20px}
+dialog{max-height:calc(100vh - 32px);border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);width:min(480px,calc(100vw - 32px));padding:24px}
+dialog::backdrop{background:#0008}dialog h2{margin:0 0 12px}dialog label{display:block;margin-bottom:12px}dialog textarea{height:15em;font-size:13px}
+dialog .bar{justify-content:flex-end;margin:16px 0 0}
+@media(max-width:600px){.req{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="note">画面モックです。保存はされず、再読み込みで元に戻ります。氏名と依頼事項はすべて架空です。</div>
+<header><div><span><b>TeamCheck</b>依頼事項と離脱手続きの管理</span><button id="auth" data-do="auth"></button></div></header>
+<nav><div id="tabs"></div></nav>
+<main><div id="view"></div></main>
+<dialog id="dlg"><form id="form" method="dialog"></form></dialog>
+<script>
+{
+const TODAY='2026-12-22'; // 期限切れの判定を固定し、いつ開いても同じ表示にする
+const GRACE=14; // 途中から入った人の猶予日数
+const TYPES=['社員','派遣','準委任'];
+// 職位。上から順に並べる。「〇〇 以上」は社員の中だけで判定し、パートナーの P1 は別に選ぶ
+const RANKS=[{n:'S1'},{n:'S2'},{n:'S3'},{n:'S4'},{n:'P1',partner:true},{n:'S5'},{n:'S6'},{n:'P2',partner:true}];
+const pos=n=>RANKS.findIndex(k=>k.n===n);
+const ranksOf=t=>RANKS.filter(k=>!!k.partner===(t!=='社員')); // 社員とパートナー（派遣・準委任）で選べる職位が違う
+const M=(id,name,type,rev,from,left='',rank='')=>({id,name,type,rev,from,left,rank});
+const S={
+ members:[
+  M(1,'青空 いちろう','社員',7,'2023-04-01'),M(2,'朝日 みなと','派遣',13,'2025-10-01'),
+  M(3,'泉 こはる','準委任',7,'2026-04-01'),M(4,'田辺 さとし','社員',1,'2022-07-01'),
+  M(5,'大樹 はじめ','準委任',3,'2026-01-05'),M(6,'風間 ひなた','派遣',7,'2026-06-01'),
+  M(7,'霧島 あおい','社員',13,'2024-04-01'),M(8,'小鳥 つばさ','準委任',1,'2025-07-01'),
+  M(9,'桜庭 はるか','派遣',1,'2026-09-01'),M(10,'白雲 ゆう','社員',7,'2021-04-01'),
+  M(11,'滝川 れん','準委任',13,'2026-10-01'),M(12,'月岡 しおり','派遣',7,'2025-04-01'),
+  M(13,'虹村 かえで','社員',1,'2024-10-01'),M(14,'花園 まこと','準委任',7,'2026-07-01'),
+  M(15,'星野 あかり','派遣',13,'2026-11-01'),M(16,'田中 みのる','社員',13,'2023-10-01'),
+  M(17,'若葉 つむぎ','準委任',1,'2025-04-01','2026-11-30'),M(18,'渡瀬 りく','派遣',7,'2025-12-01','2026-12-18'),
+  M(20,'水野 ひかる','準委任',1,'2025-01-06','2026-10-31'),
+  M(19,'緑川 すず','社員',7,'2026-12-21')],
+ reqs:[
+  // types = 対象の契約形態、rank = 社員はこの職位以上（空 = 全員）、al = パートナーは P1 だけ、asked = 依頼日、joiner = 依頼日より後に入った人にも必要か
+  {id:1,title:'情報セキュリティ研修',asked:'2026-11-20',due:'2026-12-11',url:'#',types:TYPES,rank:'',joiner:false},
+  {id:2,title:'個人情報保護 e-learning',asked:'2026-12-01',due:'2026-12-18',url:'#',types:TYPES,rank:'',joiner:true},
+  {id:3,title:'年末年始の連絡先確認',asked:'2026-12-14',due:'2026-12-25',url:'',types:TYPES,rank:'',joiner:true},
+  {id:4,title:'ストレスチェック',asked:'2026-12-14',due:'2027-01-08',url:'#',types:TYPES,rank:'',joiner:false},
+  {id:5,title:'目標管理シートの提出',asked:'2026-12-18',due:'2027-01-15',url:'',types:['社員'],rank:'',joiner:false},
+  {id:6,title:'リーダー向け研修',asked:'2026-12-18',due:'2027-01-29',url:'#',types:TYPES,rank:'S5',al:true,joiner:false}],
+ done:{}, // "メンバーID-依頼ID": true
+ items:['個人フォルダの削除','個人データの削除','アクセス権の削除','返却書類の作成','入館カードの返却','貸与 PC の返却','配布資料の返却','アカウントの削除']
+  .map((name,i)=>({id:i+1,name,on:i===3?['×','◯','◯']:i===7?['◯','◯','×']:['◯','◯','◯'],who:i===2?10:0})), // who = 担当者の初期値（0 = 離脱者の確認者）
+ who:{}, // その人だけ担当者を変えた手続き。"メンバーID-手続きID": 担当者のメンバーID
+ by:{},  // 完了した時点の担当者。あとで設定が変わっても、終わった手続きの担当者は変えない
+ notes:{'18-6':'12/25 に郵送で返却予定','18-8':'未使用のため対象外'}, // 手続きごとのコメント
+ off:{'17-1':true,'17-3':true,'17-5':true,'17-6':true,'17-7':true,'18-5':true,'18-8':'na',
+  '20-1':true,'20-2':'na','20-3':true,'20-4':true,'20-5':true,'20-6':true,'20-7':true,'20-8':true} // "メンバーID-手続きID": true = 完了、'na' = この人には対象外、なし = 未完了
+};
+[[2,9],[5,9,14],[1,4,6,9,11,15],[2,3,5,6,8,9,11,12,14,15],[1,2,3,5,6,8,9,11,12,13,14,15],[1,2,3,4,5,6,8,9,11,12,13,14,15,16]]
+ .forEach((no,r)=>{for(let m=1;m<=16;m++)if(!no.includes(m))S.done[m+'-'+(r+1)]=true});
+S.members.forEach(m=>m.rank={1:'S4',4:'S5',7:'S2',10:'S1',13:'S3',3:'P1',8:'P1',12:'P1'}[m.id]||(m.type==='社員'?'S6':'P2'));
+
+const $=i=>document.getElementById(i), esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const day=d=>d?d.replaceAll('-','/'):'', 
+ // 職位順。同じ職位の中は登録順のまま
+ byRank=a=>[...a].sort((x,y)=>pos(x.rank)-pos(y.rank)),
+ active=()=>byRank(S.members.filter(m=>!m.left)), late=(m,r)=>dueOf(m,r)<TODAY;
+// 対象かどうか。条件をすべて満たす人だけが対象で、外れた人のマスは「ー」になる
+// 途中から入った人かどうかは依頼日と比べる。期限と比べると、延長したときに対象が増えてしまうため
+const joinedLate=(m,r)=>m.from>r.asked;
+// 本人の期限。途中から入った人は「元の期限」と「アサイン日の GRACE 日後」の遅いほう。保存せず、毎回計算する
+const addDays=(d,n)=>{const [y,m,a]=d.split('-').map(Number);return new Date(Date.UTC(y,m-1,a+n)).toISOString().slice(0,10)};
+const dueOf=(m,r)=>{const g=addDays(m.from,GRACE);return joinedLate(m,r)&&g>r.due?g:r.due};
+const ownDue=(m,r)=>dueOf(m,r)===r.due?'':dueOf(m,r).slice(5).split('-').map(Number).join('/')+' まで';
+const isTarget=(m,r)=>r.types.includes(m.type)&&(m.type==='社員'?!r.rank||pos(m.rank)<=pos(r.rank):!r.al||m.rank==='P1')&&(r.joiner||!joinedLate(m,r));
+const targets=r=>active().filter(m=>isTarget(m,r));
+const scope=r=>{
+ const pa=r.types.filter(t=>t!=='社員'), all=pa.length===2, parts=[];
+ if(r.types.includes('社員'))parts.push(r.rank?r.rank+' 以上':'社員');
+ if(pa.length)parts.push(r.al?(all?'P1':pa[0]+'の P1'):all?'パートナー':pa[0]);
+ return r.types.length===3&&!r.rank&&!r.al?'全員':parts.length>1?parts.join('と'):parts[0]+'のみ'};
+const Q=t=>`<span class="q">${t}</span>`, next=a=>Math.max(0,...a.map(x=>x.id))+1;
+const nameOf=id=>S.members.find(m=>m.id===id)?.name||'';
+const todo=r=>targets(r).filter(m=>!S.done[m.id+'-'+r.id]);
+
+// 離脱手続き。終わった人（finished）は下にまとめて折りたたむ。
+// 作業中に表が動かないよう、並べ直すのは画面を開いたときだけにする
+const itemsOf=m=>S.items.filter(i=>i.on[TYPES.indexOf(m.type)]!=='×');
+// 担当者の決まり方: 完了時の担当者 → その人だけの変更 → 設定の初期値 → 確認者
+const firstWho=(m,i)=>S.items.find(x=>x.id==i).who||m.rev;
+const whoOf=(m,i)=>S.by[m.id+'-'+i]||S.who[m.id+'-'+i]||firstWho(m,i);
+const gone=id=>S.members.find(m=>m.id===id)?.left?' '+Q('離脱済み'):'';
+let setOpen=false; // 「手続き項目の設定」を開いているか
+const rest=m=>itemsOf(m).filter(i=>!S.off[m.id+'-'+i.id]).length;
+let finished=new Set(), folded=new Set();
+const sortOut=()=>{finished=new Set(S.members.filter(m=>m.left&&!rest(m)).map(m=>m.id));folded=new Set(finished)};
+const leavers=()=>S.members.filter(m=>m.left).sort((a,b)=>finished.has(a.id)-finished.has(b.id)||b.left.localeCompare(a.left));
+
+const views={
+checklist:['チェックリスト',()=>`<h1>チェックリスト</h1>
+<p>自分の行を探し、終わった依頼事項のマスを押して ◯ を付けます。もう一度押すと取り消せます。「ー」は対象外なので、何もしなくてかまいません。</p>
+${admin?'<div class="bar"><button data-do="req">依頼事項を追加（管理者）</button></div>':''}
+<div class="scroll"><table class="mx"><thead><tr><th>氏名</th>${S.reqs.map(r=>`<th>${r.url?`<a href="#checklist" title="本番ではリンク先のページを開きます">${esc(r.title)}</a>`:esc(r.title)}<br><small>${day(r.due).slice(5)} まで<br>対象: ${esc(scope(r))}</small>${admin?`<br><button class="mini" data-do="req" data-r="${r.id}" aria-label="${esc(r.title)} を編集">編集</button>`:''}</th>`).join('')}</tr></thead>
+<tbody>${active().map(m=>`<tr><th scope="row">${esc(m.name)}</th>${S.reqs.map(r=>{if(!isTarget(m,r))return '<td class="mute" title="対象外">ー</td>';const d=S.done[m.id+'-'+r.id],l=!d&&late(m,r),own=ownDue(m,r);
+return `<td><button class="cell ${l?'late':''}" id="c${m.id}-${r.id}" data-do="mark" data-m="${m.id}" data-r="${r.id}" aria-label="${esc(m.name)} ${esc(r.title)} ${d?'完了':l?'期限切れ':'未完了 '+own}">${d?'◯':l?'期限切れ':own&&`<span class="own">${own}</span>`}</button></td>`}).join('')}</tr>`).join('')}</tbody></table></div>
+<p class="mute">12/22 時点の想定です。本番では約 100 人が、職位順に並びます。「期限切れ」の強調は、時間があれば入れる機能（Should）です。</p>
+<p class="mute">日付の入ったマスは、依頼日より後に入った人の期限です。アサイン日の ${GRACE} 日後と元の期限の、遅いほうになります。</p>
+<p class="mute">◯ を付けるのにログインは要りません。本人の申告を信頼し、他の人の行も押せる作りです。</p>`],
+pending:['未完了者',()=>`<h1>未完了者</h1><p>依頼事項ごとに、まだ ◯ が付いていない人を表示します。対象外の人は数えません。</p>
+${S.reqs.map(r=>{const t=todo(r),l=t.some(m=>late(m,r));return `<section class="req"><div><b>${esc(r.title)}</b> <small>対象: ${esc(scope(r))}</small><br><span class="${l?'late-t':'mute'}">${day(r.due)} まで${l?'（期限切れ）':''}</span></div>
+<div><strong>${t.length}</strong> 人 <small>/ ${targets(r).length} 人</small></div><div>${t.map(m=>esc(m.name)+(ownDue(m,r)?`（${ownDue(m,r)}）`:'')).join('、')||(targets(r).length?'全員完了':'対象者なし')}</div></section>`}).join('')}`],
+offboarding:['離脱手続き（管理者）',()=>`<h1>離脱手続き</h1><p>離脱者ごとに、必要な手続きと担当者が並びます。終わったら「完了」に、その人に要らない手続きは「対象外」に、管理者がチェックを付けます。担当者は、下の「手続き項目の設定」で決めた人が入ります。その人だけ変えるときは、名前を押します。</p>
+${leavers().map((m,x,all)=>{const k=TYPES.indexOf(m.type),it=itemsOf(m),n=rest(m);
+return `${finished.has(m.id)&&!finished.has(all[x-1]?.id)?`<h2>完了した人 <small>${finished.size} 人 ・ 名前を押すと開きます</small></h2>`:''}
+<details data-fold="${m.id}" ${folded.has(m.id)?'':'open'}><summary id="f${m.id}"><b>${esc(m.name)}</b> <small>${m.type} ・ 離脱日 ${day(m.left)} ・ ${n?`未完了 ${n} 件`:'すべて完了'}</small></summary>
+<div class="scroll fit"><table class="steps"><thead><tr><th>完了</th><th>手続き</th><th>担当者</th><th>対象外</th></tr></thead><tbody>${it.map(i=>{const k2=m.id+'-'+i.id,v=S.off[k2],na=v==='na';
+return `<tr class="${na?'off':''}"><td>${na?'ー':`<input type="checkbox" id="o${k2}" data-off="${k2}" ${v?'checked':''} aria-label="${esc(i.name)} を完了にする">`}</td>
+<td><label for="${na?'n':'o'}${k2}">${esc(i.name)}</label> <button class="cm" id="m${k2}" data-do="note" data-m="${m.id}" data-i="${i.id}" aria-label="${esc(i.name)} のコメントを${S.notes[k2]?'直す':'書く'}">${S.notes[k2]?esc(S.notes[k2]):'＋コメント'}</button></td>
+<td>${na?'ー':v?esc(nameOf(whoOf(m,i.id))):`<button class="cm who" id="w${k2}" data-do="who" data-m="${m.id}" data-i="${i.id}" aria-label="${esc(i.name)} の担当者 ${esc(nameOf(whoOf(m,i.id)))} を変える">${esc(nameOf(whoOf(m,i.id)))}</button>${gone(whoOf(m,i.id))}`}</td>
+<td><input type="checkbox" id="n${k2}" data-na="${k2}" ${na?'checked':''} ${v===true?'disabled':''} aria-label="${esc(i.name)} を対象外にする"></td></tr>`}).join('')}</tbody></table></div></details>`}).join('')}
+<details class="cfg" data-fold="set" ${setOpen?'open':''}><summary id="fset"><b>手続き項目の設定</b> <small>必要な契約形態と担当者を決める</small></summary>
+<p>担当者は、決まった人がいる手続きだけ変えます。「確認者」のままなら、離脱者の確認者が入ります。変更は、まだ終わっていない手続きにも反映されます。</p>
+<div class="scroll fit"><table class="set"><thead><tr><th>手続き</th>${TYPES.map(t=>`<th>${t}</th>`).join('')}<th>担当者</th></tr></thead><tbody>${S.items.map(i=>`<tr><td>${esc(i.name)}</td>
+${TYPES.map((t,k)=>`<td><button data-do="on" data-i="${i.id}" data-k="${k}" id="on${i.id}-${k}" aria-label="${esc(i.name)} ${t}">${i.on[k]==='×'?'対象外':'◯'}</button></td>`).join('')}
+<td><button class="cm who" id="d${i.id}" data-do="def" data-i="${i.id}" aria-label="${esc(i.name)} の担当者の初期値を変える">${i.who?esc(nameOf(i.who)):'確認者'}</button>${i.who?gone(i.who):''}</td></tr>`).join('')}</tbody></table></div>
+<div class="bar"><button data-do="addItem">手続き項目を追加</button></div></details>
+<p class="mute">担当者への連絡は管理者が行います。システムからの連絡は、今後の拡張とします。</p>`],
+members:['メンバー一覧（管理者）',()=>`<h1>メンバー一覧</h1><p>在籍 ${active().length} 人、離脱 ${S.members.length-active().length} 人。離脱を登録しても、データは消えません。</p>
+<div class="bar"><button class="main" data-do="edit">メンバーを登録</button><button disabled>名簿 CSV を取り込む（モックでは動きません）</button></div>
+<div class="scroll"><table><thead><tr><th>氏名</th><th>契約形態</th><th>職位</th><th>確認者</th><th>アサイン日</th><th>状態</th><th>操作</th></tr></thead><tbody>${[...active(),...byRank(S.members.filter(m=>m.left))].map(m=>`<tr class="${m.left?'off':''}"><td>${esc(m.name)}</td><td>${m.type}</td><td>${esc(m.rank)}</td><td>${esc(nameOf(m.rev))}</td><td>${day(m.from)}</td><td>${m.left?`離脱（${day(m.left)}）`:'在籍'}</td>
+<td><button data-do="edit" data-m="${m.id}">編集</button> ${m.left?'':`<button data-do="leave" data-m="${m.id}">離脱を登録</button>`}</td></tr>`).join('')}</tbody></table></div>`]
+};
+
+// 管理者だけの画面。モックでは画面を隠すだけ。本番では、サーバーが URL ごとに必ず確認する
+const ADMIN=['offboarding','members'];
+let admin=false;
+const gate=()=>`<h1>管理者だけの画面です</h1><p>この画面を開くには、管理者としてログインしてください。</p><div class="bar"><button class="main" data-do="auth">管理者としてログイン</button></div>`;
+const here=()=>views[location.hash.slice(1)]?location.hash.slice(1):'checklist';
+function draw(){
+ const f=document.activeElement?.id, x=[...document.querySelectorAll('.scroll')].map(e=>e.scrollLeft);
+ $('tabs').innerHTML=Object.entries(views).filter(([k])=>admin||!ADMIN.includes(k)).map(([k,v])=>`<a href="#${k}" ${k===here()?'aria-current="page"':''}>${v[0]}</a>`).join('');
+ $('view').innerHTML=ADMIN.includes(here())&&!admin?gate():views[here()][1]();
+ $('auth').textContent=admin?'管理者モードを終わる':'管理者としてログイン';
+ document.querySelectorAll('.scroll').forEach((e,i)=>e.scrollLeft=x[i]||0);
+ if(f)$(f)?.focus({preventScroll:true});
+}
+// 確認・入力の小窓。ok が押されたら入力値を渡して描き直す
+function ask(title,body,label,fn){
+ $('form').innerHTML=`<h2>${title}</h2>${body}<div class="bar"><button type="button" id="no">${fn?'やめる':'閉じる'}</button>${fn?`<button class="main">${label}</button>`:''}</div>`;
+ $('no').onclick=()=>$('dlg').close();
+ $('form').onsubmit=e=>{const f=new FormData(e.target);if(fn)fn(Object.fromEntries(f),f);setTimeout(draw)};
+ $('dlg').showModal();
+}
+const field=(l,n,t='text',v='',req=1)=>`<label>${l}<input id="f-${n}" name="${n}" type="${t}" value="${esc(v)}" ${req?'required':''}></label>`;
+// 名前の一部で候補を絞り込んで選ぶ欄。確認者と、手続きの担当者で使う
+const PICK='<div class="pick" id="revs" hidden></div>';
+function picker(list,old){
+  const e=$('f-rev'),box=$('revs'),norm=t=>t.replace(/\s/g,'');e.autocomplete='off';
+  const show=word=>{const hit=list.filter(x=>norm(x.name).includes(norm(word)));box.hidden=false;
+   box.innerHTML=hit.map(x=>`<button type="button" data-pick="${esc(x.name)}">${esc(x.name)} <small>${x.note||x.rank}</small></button>`).join('')||'<small>候補がいません</small>'};
+  const check=()=>e.setCustomValidity(!e.value||e.value===old||list.some(x=>x.name===e.value)?'':'候補の中から選んでください');
+  e.onfocus=e.onclick=()=>show('');
+  e.oninput=()=>{show(e.value);check()};
+  e.onkeydown=k=>{const b=box.querySelectorAll('button');if(k.key==='Enter'&&!k.isComposing&&!box.hidden&&b.length===1){k.preventDefault();b[0].click()}};
+  box.onclick=k=>{const b=k.target.closest('[data-pick]');if(b){e.value=b.dataset.pick;check();box.hidden=true}};
+  $('form').querySelectorAll('input,select').forEach(x=>x!==e&&x.addEventListener('focus',()=>box.hidden=true));
+}
+const acts={
+ auth(){if(admin){admin=false;ADMIN.includes(here())?location.hash='checklist':draw();return}
+  ask('管理者としてログイン','<p>本番では、ここで管理者用の共通パスワードを入力します。</p><p>モックでは入力せずに進めます。</p>','ログインする',()=>{admin=true})},
+ mark({m,r}){const k=m+'-'+r;S.done[k]?delete S.done[k]:S.done[k]=true;draw()},
+ req({r}){const o=S.reqs.find(x=>x.id==r)||{title:'',asked:TODAY,due:'',url:'',types:TYPES,rank:'',al:false,joiner:false};
+  // モックのリンク先「#」は URL として正しくないので、入力欄では空にして、変えなければ元の値を残す
+  ask(r?'依頼事項を編集':'依頼事項を追加',field('件名','title','text',o.title)+field('依頼日','asked','date',o.asked)+field('期限','due','date',o.due)+field('リンク（任意）','url','url',o.url==='#'?'':o.url,0)
+  +`<fieldset><legend>対象の契約形態</legend>${TYPES.map((t,i)=>`<label><input type="checkbox" id="f-t${i}" name="types" value="${t}" ${o.types.includes(t)?'checked':''}>${t}</label>`).join('')}</fieldset>`
+  +`<label>対象の社員の職位<select id="f-rank" name="rank"><option value="">全員</option>${ranksOf('社員').slice(0,-1).map(k=>`<option value="${k.n}" ${k.n===o.rank?'selected':''}>${k.n} 以上</option>`).join('')}</select></label><label>対象のパートナーの職位<select id="f-al" name="al"><option value="">全員</option><option value="1" ${o.al?'selected':''}>P1 のみ</option></select></label>`
+  +`<label><input type="checkbox" id="f-joiner" name="joiner" aria-describedby="joiner-help" ${o.joiner?'checked':''}>依頼日より後に入った人にも必要</label><div class="help" id="joiner-help"><b>依頼日より後に入った人の扱い</b><ul><li>チェックなし: 対象外になり、「ー」が入ります。</li><li>チェックあり: 対象になります。その人の期限は、アサイン日の ${GRACE} 日後です。上の「期限」のほうが遅ければ、上の期限のままです。</li></ul></div><p class="mute">対象外の人の欄には、自動で「ー」が入ります。${r?'付いていた ◯ は消えず、対象に戻すとまた表示されます。':''}</p>`,
+  r?'保存する':'追加する',(v,f)=>{const n={title:v.title,asked:v.asked,due:v.due,url:v.url||(o.url==='#'?'#':''),types:f.getAll('types'),rank:v.rank||'',al:!!v.al,joiner:!!v.joiner};
+   r?Object.assign(o,n):S.reqs.push({id:next(S.reqs),...n})});
+  const c=[...$('form').querySelectorAll('[name=types]')];
+  const sync=()=>{
+   c[0].setCustomValidity(c.some(y=>y.checked)?'':'対象の契約形態を 1 つ以上選んでください');
+   $('f-rank').disabled=!c[0].checked;$('f-al').disabled=!c[1].checked&&!c[2].checked};
+  c.forEach(x=>x.onchange=sync);sync();
+  const lim=()=>$('f-due').min=$('f-asked').value;$('f-asked').onchange=lim;lim()},
+ addItem(){ask('手続き項目を追加',field('手続き','name'),'追加する',v=>S.items.push({id:next(S.items),name:v.name,on:['◯','◯','◯'],who:0}))},
+ who({m,i}){const p=S.members.find(x=>x.id==m),k=m+'-'+i,old=nameOf(whoOf(p,i)),first=firstWho(p,i);
+  // 候補 = 設定どおりの人（元に戻すため）、この人の確認者、在籍中の社員
+  const ids=[...new Set([first,p.rev,...active().filter(x=>x.type==='社員').map(x=>x.id)])];
+  const list=ids.map(id=>{const x=S.members.find(y=>y.id===id);return {...x,note:[x.rank,id===p.rev&&'確認者',id===first&&'設定どおり'].filter(Boolean).join(' ・ ')}});
+  ask('担当者を変える',`<p>${esc(p.name)} さん ・ ${esc(S.items.find(x=>x.id==i).name)}</p>`+field('担当者（社員から選択。名前の一部を入力すると絞り込めます）','rev','text',old)+PICK,'保存する',
+   v=>{if(v.rev===old)return;const id=list.find(x=>x.name===v.rev).id;id===first?delete S.who[k]:S.who[k]=id});
+  picker(list,old)},
+ def({i}){const it=S.items.find(x=>x.id==i),old=it.who?nameOf(it.who):'確認者';
+  const list=[{id:0,name:'確認者',note:'離脱者ごとの確認者'},...active().filter(x=>x.type==='社員')];
+  ask('担当者の初期値',`<p>${esc(it.name)}</p>`+field('担当者（「確認者」か社員から選択。名前の一部を入力すると絞り込めます）','rev','text',old)+PICK,'保存する',
+   v=>{if(v.rev!==old)it.who=list.find(x=>x.name===v.rev).id});
+  picker(list,old)},
+ note({m,i}){const k=m+'-'+i;
+  ask('コメント',`<p>${esc(S.members.find(x=>x.id==m).name)} さん ・ ${esc(S.items.find(x=>x.id==i).name)}</p>
+   <label>コメント（200 文字まで。空にすると消えます）<textarea id="f-note" name="note" maxlength="200" class="short">${esc(S.notes[k]||'')}</textarea></label>
+   <p class="mute">手続きに関することだけを書いてください。退職の理由や個人の連絡先は書かないでください。</p>`,'保存する',
+   v=>{const t=v.note.trim();t?S.notes[k]=t:delete S.notes[k]})},
+ on({i,k}){const o=S.items.find(x=>x.id==i).on;o[k]=o[k]==='◯'?'×':'◯';draw()},
+ edit({m}){const p=S.members.find(x=>x.id==m)||{name:'',type:'',rev:'',from:'',rank:''};
+  // 確認者の候補 = 在籍中の社員と P1（本人は除く）。空白は無視して、名前の一部が合う人に絞り込む
+  const revs=active().filter(x=>(x.type==='社員'||x.rank==='P1')&&x.id!==p.id);
+  ask(m?'メンバーを編集':'メンバーを登録',field('氏名','name','text',p.name)+`<label>契約形態<select id="f-type" name="type">${TYPES.map(t=>`<option ${t===p.type?'selected':''}>${t}</option>`).join('')}</select></label><label>職位<select id="f-rank" name="rank"></select></label>`+field('確認者（社員と P1 から選択。名前の一部を入力すると絞り込めます）','rev','text',nameOf(p.rev))+PICK+field('アサイン日','from','date',p.from),m?'保存する':'登録する',v=>{v.rev=v.rev===nameOf(p.rev)?p.rev:revs.find(x=>x.name===v.rev).id;m?Object.assign(p,v):S.members.push({id:next(S.members),left:'',...v})});
+  picker(revs,nameOf(p.rev));
+  const fill=()=>$('f-rank').innerHTML=ranksOf($('f-type').value).map(k=>`<option ${k.n===p.rank?'selected':''}>${k.n}</option>`).join('');
+  fill();$('f-type').onchange=fill},
+ leave({m}){const p=S.members.find(x=>x.id==m);
+  ask('離脱を登録',`<p>${esc(p.name)} さん（${p.type}）をチェックリストから外し、離脱手続きに並べます。</p>`+field('離脱日','left','date',TODAY),'離脱を登録する',v=>{p.left=v.left;location.hash='offboarding'})}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b)acts[b.dataset.do](b.dataset)});
+function finish(k,on){const [m,i]=k.split('-');
+ if(on){S.by[k]=whoOf(S.members.find(x=>x.id==m),i);S.off[k]=true}else{delete S.by[k];delete S.off[k]}}
+document.addEventListener('change',e=>{const d=e.target.dataset;
+ if(d.off)finish(d.off,e.target.checked);
+ else if(d.na)e.target.checked?S.off[d.na]='na':delete S.off[d.na];
+ else return;
+ setTimeout(draw)}); // Tab で移動した先にフォーカスを残すため、少し待って描き直す
+document.addEventListener('toggle',e=>{if(e.target.dataset?.fold==='set'){setOpen=e.target.open;return}const i=+e.target.dataset?.fold;if(i)e.target.open?folded.delete(i):folded.add(i)},true);
+addEventListener('hashchange',()=>{sortOut();draw();scrollTo(0,0)});
+Object.keys(S.off).filter(k=>S.off[k]===true).forEach(k=>finish(k,true)); // 見本の完了分にも担当者を入れる
+sortOut();draw();
+}
+</script>
+</body>
+</html>

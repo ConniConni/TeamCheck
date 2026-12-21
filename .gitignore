@@ -1,0 +1,22 @@
+# 実データ・秘密情報（絶対にコミットしない）
+data/real/
+*.db
+*.sqlite3
+instance/
+.env
+*.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# 持ち込み物（その都度作り直す）
+wheelhouse/
+*.bundle
+
+# 個人設定
+.claude/settings.local.json
+.DS_Store
